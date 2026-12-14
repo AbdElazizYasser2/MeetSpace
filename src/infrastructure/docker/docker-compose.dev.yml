@@ -1,0 +1,94 @@
+name: meet-space-dev
+
+services:
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    command: ['mongod', '--replSet', 'rs0', '--bind_ip_all']
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval "try { quit(rs.status().ok ? 0 : 1) } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }); quit(1) }"
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 5s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '127.0.0.1:6379:6379'
+
+  livekit:
+    image: livekit/livekit-server:${LIVEKIT_VERSION:-latest}
+    restart: unless-stopped
+    command: ['--config', '/etc/livekit.yaml']
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ./livekit/livekit.dev.yaml:/etc/livekit.yaml:ro
+    ports:
+      - '7880:7880'
+      - '7881:7881/tcp'
+      - '7882:7882/udp'
+    depends_on:
+      - redis
+
+  egress:
+    profiles: ['recording']
+    image: livekit/egress:${EGRESS_VERSION:-latest}
+    restart: unless-stopped
+    cap_add:
+      - SYS_ADMIN
+    shm_size: 1gb
+    depends_on:
+      - livekit
+      - redis
+    environment:
+      EGRESS_CONFIG_BODY: |
+        log_level: debug
+        api_key: devkey
+        api_secret: devsecret-0123456789-0123456789-0123456789
+        ws_url: ws://livekit:7880
+        insecure: true
+        redis:
+          address: redis:6379
+        health_port: 8080
+
+  minio:
+    profiles: ['recording']
+    image: quay.io/minio/minio:latest
+    restart: unless-stopped
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - minio-data:/data
+
+  minio-init:
+    profiles: ['recording']
+    image: quay.io/minio/mc:latest
+    restart: 'no'
+    depends_on:
+      - minio
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 2; done
+        && mc mb --ignore-existing local/recordings
+
+volumes:
+  mongo-data:
+  minio-data:

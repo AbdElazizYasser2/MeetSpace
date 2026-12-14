@@ -1,0 +1,5 @@
+export const MAX_INVITATIONS_PER_MEETING = 100;
+export const MAX_EMAILS_PER_REQUEST = 50;
+export const MAX_SENDS_PER_INVITATION = 5;
+export const RESEND_COOLDOWN_MS = 5 * 60_000;
+export const MINE_SCAN_LIMIT = 100;

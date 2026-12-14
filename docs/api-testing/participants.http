@@ -1,0 +1,46 @@
+@baseUrl = http://localhost:3000
+@host = PASTE_HOST_TOKEN
+@guest = PASTE_GUEST_TOKEN
+@meetingId = PASTE_MEETING_ID
+
+POST {{baseUrl}}/meetings/{{meetingId}}/start
+Authorization: Bearer {{host}}
+
+POST {{baseUrl}}/meetings/code/abc-defg-hij/join
+Authorization: Bearer {{host}}
+
+POST {{baseUrl}}/meetings/code/abc-defg-hij/join
+Authorization: Bearer {{guest}}
+
+GET {{baseUrl}}/meetings/{{meetingId}}/participants/me
+Authorization: Bearer {{guest}}
+
+POST {{baseUrl}}/meetings/{{meetingId}}/token
+Authorization: Bearer {{guest}}
+
+POST {{baseUrl}}/meetings/{{meetingId}}/leave
+Authorization: Bearer {{guest}}
+
+GET {{baseUrl}}/meetings/{{meetingId}}/participants?status=WAITING
+Authorization: Bearer {{host}}
+
+POST {{baseUrl}}/meetings/{{meetingId}}/participants/PASTE_PARTICIPANT_ID/admit
+Authorization: Bearer {{host}}
+
+POST {{baseUrl}}/meetings/{{meetingId}}/participants/PASTE_PARTICIPANT_ID/deny
+Authorization: Bearer {{host}}
+
+POST {{baseUrl}}/meetings/{{meetingId}}/participants/admit-all
+Authorization: Bearer {{host}}
+
+POST {{baseUrl}}/meetings/{{meetingId}}/participants/PASTE_PARTICIPANT_ID/remove
+Authorization: Bearer {{host}}
+
+PATCH {{baseUrl}}/meetings/{{meetingId}}/participants/PASTE_PARTICIPANT_ID/role
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{ "role": "CO_HOST" }
+
+GET {{baseUrl}}/meetings/{{meetingId}}/moderators
+Authorization: Bearer {{guest}}

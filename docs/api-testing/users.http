@@ -1,0 +1,49 @@
+@baseUrl = http://localhost:3000
+@token = PASTE_ACCESS_TOKEN
+
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{token}}
+
+PATCH {{baseUrl}}/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "firstName": "Abdelaziz", "timezone": "Africa/Cairo", "avatar": "https://example.com/me.jpg" }
+
+PATCH {{baseUrl}}/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "avatar": null }
+
+PUT {{baseUrl}}/users/me/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "currentPassword": "Password@123", "newPassword": "NewPassword@456" }
+
+POST {{baseUrl}}/users/me/email-verification
+Authorization: Bearer {{token}}
+
+POST {{baseUrl}}/users/verify-email
+Content-Type: application/json
+
+{ "token": "PASTE_TOKEN_FROM_EMAIL" }
+
+DELETE {{baseUrl}}/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "password": "Password@123" }
+
+GET {{baseUrl}}/admin/users?page=1&limit=20&status=ACTIVE&search=ahmed
+Authorization: Bearer {{token}}
+
+GET {{baseUrl}}/admin/users/PASTE_ID
+Authorization: Bearer {{token}}
+
+PATCH {{baseUrl}}/admin/users/PASTE_ID/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "SUSPENDED" }

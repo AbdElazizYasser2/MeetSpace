@@ -1,0 +1,16 @@
+port: 7880
+logging:
+  level: debug
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+  node_ip: 127.0.0.1
+redis:
+  address: redis:6379
+keys:
+  devkey: devsecret-0123456789-0123456789-0123456789
+webhook:
+  api_key: devkey
+  urls:
+    - http://host.docker.internal:3000/webhooks/livekit

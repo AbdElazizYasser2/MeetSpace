@@ -1,0 +1,45 @@
+@baseUrl = http://localhost:3000
+@host = PASTE_HOST_TOKEN
+@guest = PASTE_GUEST_TOKEN
+@meetingId = PASTE_MEETING_ID
+@recordingId = PASTE_RECORDING_ID
+
+PATCH {{baseUrl}}/meetings/{{meetingId}}
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{ "settings": { "recordingAllowed": true } }
+
+POST {{baseUrl}}/meetings/{{meetingId}}/recording/start
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/meetings/{{meetingId}}/recording
+Authorization: Bearer {{guest}}
+
+POST {{baseUrl}}/meetings/{{meetingId}}/recording/stop
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/meetings/{{meetingId}}/recordings
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/recordings?status=COMPLETED
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/recordings/{{recordingId}}
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/recordings/{{recordingId}}/download
+Authorization: Bearer {{host}}
+
+
+GET {{baseUrl}}/recordings/{{recordingId}}/download?inline=true
+Authorization: Bearer {{host}}
+
+PATCH {{baseUrl}}/recordings/{{recordingId}}
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{ "shared": true }
+
+DELETE {{baseUrl}}/recordings/{{recordingId}}
+Authorization: Bearer {{host}}

@@ -1,0 +1,25 @@
+@baseUrl = http://localhost:3000
+@host = PASTE_HOST_TOKEN
+@guest = PASTE_GUEST_TOKEN
+@meetingId = PASTE_MEETING_ID
+
+POST {{baseUrl}}/meetings/{{meetingId}}/invitations
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{
+  "emails": ["sara@example.com", "Omar@Example.com"],
+  "message": "Looking forward to seeing you!"
+}
+
+GET {{baseUrl}}/meetings/{{meetingId}}/invitations?status=PENDING&page=1&limit=20
+Authorization: Bearer {{host}}
+
+POST {{baseUrl}}/meetings/{{meetingId}}/invitations/PASTE_INVITATION_ID/resend
+Authorization: Bearer {{host}}
+
+DELETE {{baseUrl}}/meetings/{{meetingId}}/invitations/PASTE_INVITATION_ID
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/invitations/mine
+Authorization: Bearer {{guest}}

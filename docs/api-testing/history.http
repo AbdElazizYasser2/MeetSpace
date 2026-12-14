@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:3000
+@host = PASTE_HOST_TOKEN
+@guest = PASTE_GUEST_TOKEN
+@meetingId = PASTE_MEETING_ID
+
+GET {{baseUrl}}/history/hosted?page=1&limit=10&search=sync&from=2026-12-01T00:00:00.000Z
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/history/hosted?seriesId=PASTE_SERIES_ID
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/history/attended?page=1&limit=10
+Authorization: Bearer {{guest}}
+
+GET {{baseUrl}}/history/meetings/{{meetingId}}
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/history/meetings/{{meetingId}}/attendance?page=1&limit=50
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/history/meetings/{{meetingId}}/attendance/export
+Authorization: Bearer {{host}}

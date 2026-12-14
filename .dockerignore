@@ -1,0 +1,17 @@
+node_modules
+dist
+coverage
+.git
+.gitignore
+.env
+.env.*
+app.env
+backups
+docker-compose*.yml
+nginx
+mongo
+livekit
+scripts
+api
+test
+*.md

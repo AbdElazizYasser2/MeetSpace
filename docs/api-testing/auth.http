@@ -1,0 +1,27 @@
+@baseUrl = http://localhost:3000
+
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "firstName": "Abdelaziz", "lastName": "Yasser", "email": "abdelaziz@gmail.com", "password": "Password@123", "timezone": "Africa/Cairo" }
+
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "abdelaziz@gmail.com", "password": "Password@123" }
+
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer PASTE_TOKEN
+
+POST {{baseUrl}}/auth/logout-all
+Authorization: Bearer PASTE_TOKEN
+
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "abdelaziz@gmail.com" }
+
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{ "token": "PASTE_TOKEN_FROM_EMAIL", "newPassword": "NewPassword@456" }

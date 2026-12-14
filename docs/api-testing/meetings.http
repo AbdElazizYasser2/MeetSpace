@@ -1,0 +1,49 @@
+@baseUrl = http://localhost:3000
+@token = PASTE_ACCESS_TOKEN
+
+POST {{baseUrl}}/meetings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Weekly sync",
+  "description": "Agenda: roadmap",
+  "scheduledStartAt": "2026-12-10T10:00:00.000Z",
+  "settings": { "waitingRoomEnabled": true, "maxParticipants": 25 }
+}
+
+POST {{baseUrl}}/meetings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Quick call" }
+
+GET {{baseUrl}}/meetings?status=SCHEDULED&page=1&limit=10
+Authorization: Bearer {{token}}
+
+GET {{baseUrl}}/meetings/PASTE_ID
+Authorization: Bearer {{token}}
+
+GET {{baseUrl}}/meetings/code/abc-defg-hij
+Authorization: Bearer {{token}}
+
+PATCH {{baseUrl}}/meetings/PASTE_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Weekly sync (moved)", "scheduledStartAt": "2026-12-11T10:00:00.000Z", "settings": { "muteOnEntry": true } }
+
+PATCH {{baseUrl}}/meetings/PASTE_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "scheduledStartAt": null }
+
+POST {{baseUrl}}/meetings/PASTE_ID/start
+Authorization: Bearer {{token}}
+
+POST {{baseUrl}}/meetings/PASTE_ID/end
+Authorization: Bearer {{token}}
+
+POST {{baseUrl}}/meetings/PASTE_ID/cancel
+Authorization: Bearer {{token}}

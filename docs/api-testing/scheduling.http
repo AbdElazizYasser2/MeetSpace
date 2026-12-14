@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:3000
+@host = PASTE_HOST_TOKEN
+@guest = PASTE_GUEST_TOKEN
+@meetingId = PASTE_MEETING_ID
+
+GET {{baseUrl}}/meetings/{{meetingId}}/calendar
+Authorization: Bearer {{guest}}
+
+PATCH {{baseUrl}}/meetings/{{meetingId}}
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{ "scheduledStartAt": "2026-12-20T10:00:00.000Z" }
+
+PATCH {{baseUrl}}/meetings/{{meetingId}}
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{ "scheduledStartAt": null }
+
+GET {{baseUrl}}/meetings?status=MISSED
+Authorization: Bearer {{host}}

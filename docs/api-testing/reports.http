@@ -1,0 +1,19 @@
+@baseUrl = http://localhost:3000
+@host = PASTE_HOST_TOKEN
+@guest = PASTE_GUEST_TOKEN
+@admin = PASTE_ADMIN_TOKEN
+
+GET {{baseUrl}}/reports/host/overview
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/reports/host/overview?groupBy=WEEK&from=2026-09-01T00:00:00.000Z&to=2026-12-01T00:00:00.000Z&timezone=Africa/Cairo
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/reports/host/overview?groupBy=MONTH&from=2026-01-01T00:00:00.000Z&to=2027-01-01T00:00:00.000Z
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/reports/attendee/overview?groupBy=MONTH&from=2026-06-01T00:00:00.000Z
+Authorization: Bearer {{guest}}
+
+GET {{baseUrl}}/reports/admin/overview?groupBy=DAY
+Authorization: Bearer {{admin}}

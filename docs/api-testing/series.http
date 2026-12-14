@@ -1,0 +1,69 @@
+@baseUrl = http://localhost:3000
+@host = PASTE_HOST_TOKEN
+@seriesId = PASTE_SERIES_ID
+
+POST {{baseUrl}}/series
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{
+  "title": "Team standup",
+  "description": "Daily blockers",
+  "timezone": "Africa/Cairo",
+  "startDate": "2026-12-14",
+  "startTime": "10:00",
+  "durationMinutes": 30,
+  "recurrence": { "frequency": "WEEKLY", "daysOfWeek": [1, 3], "until": "2027-03-31" },
+  "settings": { "waitingRoomEnabled": true }
+}
+
+POST {{baseUrl}}/series
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{
+  "title": "Daily sync",
+  "startDate": "2026-12-14",
+  "startTime": "09:30",
+  "durationMinutes": 15,
+  "recurrence": { "frequency": "DAILY", "count": 10 }
+}
+
+POST {{baseUrl}}/series
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{
+  "title": "Monthly review",
+  "startDate": "2026-12-31",
+  "startTime": "14:00",
+  "durationMinutes": 60,
+  "recurrence": { "frequency": "MONTHLY" }
+}
+
+GET {{baseUrl}}/series?status=ACTIVE
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/series/{{seriesId}}
+Authorization: Bearer {{host}}
+
+GET {{baseUrl}}/series/{{seriesId}}/occurrences?status=SCHEDULED&page=1&limit=20
+Authorization: Bearer {{host}}
+
+PATCH {{baseUrl}}/series/{{seriesId}}
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{ "startTime": "11:00", "durationMinutes": 45, "title": "Team standup (updated)" }
+
+POST {{baseUrl}}/series/{{seriesId}}/invitations
+Authorization: Bearer {{host}}
+Content-Type: application/json
+
+{ "emails": ["sara@example.com"], "message": "Weekly standup, join anytime." }
+
+DELETE {{baseUrl}}/series/{{seriesId}}/invitations/sara@example.com
+Authorization: Bearer {{host}}
+
+POST {{baseUrl}}/series/{{seriesId}}/cancel
+Authorization: Bearer {{host}}

@@ -1,0 +1,246 @@
+name: meet-space
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
+x-app-environment: &app-environment
+  NODE_ENV: production
+  PORT: '3000'
+  TRUST_PROXY_HOPS: '1'
+  APP_VERSION: ${APP_VERSION:-dev}
+  MONGODB_URI: 'mongodb://${MONGO_APP_USER:?set MONGO_APP_USER}:${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD}@mongo:27017/${MONGO_APP_DB:?set MONGO_APP_DB}?replicaSet=rs0&authSource=${MONGO_APP_DB}'
+  REDIS_HOST: redis
+  REDIS_PORT: '6379'
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+  JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-3600}
+  FRONTEND_URL: ${FRONTEND_URL:?set FRONTEND_URL}
+  CORS_ORIGINS: ${CORS_ORIGINS:-${FRONTEND_URL}}
+  LIVEKIT_URL: 'wss://${LIVEKIT_DOMAIN:?set LIVEKIT_DOMAIN}'
+  LIVEKIT_API_URL: http://livekit:7880
+  LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?set LIVEKIT_API_KEY}
+  LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?set LIVEKIT_API_SECRET}
+  LIVEKIT_TOKEN_TTL_SECONDS: ${LIVEKIT_TOKEN_TTL_SECONDS:-600}
+  EGRESS_HEALTH_URL: http://egress:8080
+  RECORDING_S3_BUCKET: ${RECORDING_S3_BUCKET:-}
+  RECORDING_S3_REGION: ${RECORDING_S3_REGION:-us-east-1}
+  RECORDING_S3_ENDPOINT: ${RECORDING_S3_ENDPOINT:-}
+  RECORDING_S3_FORCE_PATH_STYLE: ${RECORDING_S3_FORCE_PATH_STYLE:-false}
+  RECORDING_S3_ACCESS_KEY: ${RECORDING_S3_ACCESS_KEY:-}
+  RECORDING_S3_SECRET_KEY: ${RECORDING_S3_SECRET_KEY:-}
+  RECORDING_EGRESS_ACCESS_KEY: ${RECORDING_EGRESS_ACCESS_KEY:-}
+  RECORDING_EGRESS_SECRET_KEY: ${RECORDING_EGRESS_SECRET_KEY:-}
+  RECORDING_RETENTION_DAYS: ${RECORDING_RETENTION_DAYS:-30}
+  RECORDING_URL_TTL_SECONDS: ${RECORDING_URL_TTL_SECONDS:-600}
+  ACTIVITY_LOG_RETENTION_DAYS: ${ACTIVITY_LOG_RETENTION_DAYS:-365}
+
+x-app: &app
+  image: meet-space-api:${APP_VERSION:-latest}
+  build:
+    context: .
+    target: runtime
+  init: true
+  environment: *app-environment
+  env_file:
+    - path: ./app.env
+      required: false
+  logging: *default-logging
+  networks: [meet]
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN}
+      LIVEKIT_DOMAIN: ${LIVEKIT_DOMAIN:?set LIVEKIT_DOMAIN}
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/proxy-headers.conf:/etc/nginx/snippets/proxy-headers.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    logging: *default-logging
+    networks: [meet]
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  seed:
+    <<: *app
+    profiles: ['seed']
+    restart: 'no'
+    command: ['node', 'dist/seed/seed.js']
+    environment:
+      <<: *app-environment
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_ADMIN_FIRST_NAME: ${SEED_ADMIN_FIRST_NAME:-Admin}
+      SEED_ADMIN_LAST_NAME: ${SEED_ADMIN_LAST_NAME:-User}
+      SEED_PROMOTE_EXISTING: ${SEED_PROMOTE_EXISTING:-false}
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+
+  mongo:
+    image: mongo:7.0
+    hostname: mongo
+    restart: unless-stopped
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        printf '%s' "$$MONGO_KEYFILE" > /tmp/mongo.key
+        && chmod 400 /tmp/mongo.key
+        && chown mongodb:mongodb /tmp/mongo.key
+        && exec docker-entrypoint.sh "$$@"
+      - --
+    command:
+      [
+        'mongod',
+        '--replSet',
+        'rs0',
+        '--keyFile',
+        '/tmp/mongo.key',
+        '--bind_ip_all',
+      ]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?set MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD}
+      MONGO_KEYFILE: ${MONGO_KEYFILE:?set MONGO_KEYFILE}
+      MONGO_APP_DB: ${MONGO_APP_DB:?set MONGO_APP_DB}
+      MONGO_APP_USER: ${MONGO_APP_USER:?set MONGO_APP_USER}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+      - ./mongo/init-app-user.js:/docker-entrypoint-initdb.d/01-app-user.js:ro
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          "mongosh --quiet --eval 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)'",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+    networks: [meet]
+
+  mongo-init:
+    image: mongo:7.0
+    restart: 'no'
+    depends_on:
+      - mongo
+    entrypoint: ['bash', '/scripts/init-replica.sh']
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - ./mongo/init-replica.sh:/scripts/init-replica.sh:ro
+      - ./mongo/init-replica.js:/scripts/init-replica.js:ro
+    logging: *default-logging
+    networks: [meet]
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --appendfsync
+      - everysec
+      - --save
+      - ''
+      - --maxmemory
+      - ${REDIS_MAXMEMORY:-512mb}
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    logging: *default-logging
+    networks: [meet]
+
+  livekit:
+    image: livekit/livekit-server:${LIVEKIT_VERSION:?pin LIVEKIT_VERSION to a release tag}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        logging:
+          level: info
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: true
+        redis:
+          address: redis:6379
+        keys:
+          ${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}
+        webhook:
+          api_key: ${LIVEKIT_API_KEY}
+          urls:
+            - http://app:3000/webhooks/livekit
+        room:
+          # الغرفة بتتفتح من الـ API بس (start). token قديم مايقدرش يعيد فتح غرفة اجتماع خلص
+          auto_create: false
+    ports:
+      - '7881:7881/tcp'
+      - '7882:7882/udp'
+    logging: *default-logging
+    networks: [meet]
+
+  egress:
+    image: livekit/egress:${EGRESS_VERSION:?pin EGRESS_VERSION to a release tag}
+    restart: unless-stopped
+    cap_add:
+      - SYS_ADMIN
+    shm_size: 1gb
+    stop_grace_period: 120s
+    depends_on:
+      - livekit
+      - redis
+    environment:
+      EGRESS_CONFIG_BODY: |
+        log_level: info
+        api_key: ${LIVEKIT_API_KEY}
+        api_secret: ${LIVEKIT_API_SECRET}
+        ws_url: ws://livekit:7880
+        insecure: true
+        redis:
+          address: redis:6379
+        health_port: 8080
+    logging: *default-logging
+    networks: [meet]
+
+networks:
+  meet:
+
+volumes:
+  mongo-data:
+  mongo-config:
+  redis-data:

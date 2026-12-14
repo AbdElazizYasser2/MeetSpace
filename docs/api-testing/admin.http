@@ -1,0 +1,40 @@
+@baseUrl = http://localhost:3000
+@admin = PASTE_ADMIN_TOKEN
+@userId = PASTE_USER_ID
+@meetingId = PASTE_MEETING_ID
+
+GET {{baseUrl}}/admin/users/{{userId}}/overview
+Authorization: Bearer {{admin}}
+
+POST {{baseUrl}}/admin/users/{{userId}}/revoke-sessions
+Authorization: Bearer {{admin}}
+
+DELETE {{baseUrl}}/admin/users/{{userId}}
+Authorization: Bearer {{admin}}
+
+GET {{baseUrl}}/admin/meetings?status=LIVE&page=1&limit=20
+Authorization: Bearer {{admin}}
+
+GET {{baseUrl}}/admin/meetings?hostId={{userId}}&search=standup&from=2026-12-01T00:00:00.000Z
+Authorization: Bearer {{admin}}
+
+GET {{baseUrl}}/admin/meetings/{{meetingId}}
+Authorization: Bearer {{admin}}
+
+POST {{baseUrl}}/admin/meetings/{{meetingId}}/end
+Authorization: Bearer {{admin}}
+
+POST {{baseUrl}}/admin/meetings/{{meetingId}}/cancel
+Authorization: Bearer {{admin}}
+
+GET {{baseUrl}}/admin/recordings?status=FAILED&hostId={{userId}}
+Authorization: Bearer {{admin}}
+
+DELETE {{baseUrl}}/admin/recordings/PASTE_RECORDING_ID
+Authorization: Bearer {{admin}}
+
+GET {{baseUrl}}/admin/account-deletions?stuck=true
+Authorization: Bearer {{admin}}
+
+POST {{baseUrl}}/admin/account-deletions/{{userId}}/retry
+Authorization: Bearer {{admin}}
